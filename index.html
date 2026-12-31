@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#17352b">
+<title>お知らせ | MUSUBI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23fffaf0'/%3E%3Cpath d='M50 10 L62 28 L38 28 Z' fill='%23ff8a3d'/%3E%3Cpath d='M18 84 L18 36 L50 62 L82 36 L82 84' fill='none' stroke='%2317352b' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="description" content="MUSUBIからのお知らせと更新履歴です。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap header-in">
+    <a class="logo" href="https://musubi-service.github.io/MUSUBI/" aria-label="MUSUBI トップ">
+      <svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M50 8 L63 28 L37 28 Z" fill="#ff8a3d"/>
+        <path d="M16 86 L16 34 L50 62 L84 34 L84 86" fill="none" stroke="#17352b" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      MUSUBI
+    </a>
+    <nav>
+      <a href="https://musubi-service.github.io/MUSUBI-City/">MUSUBI City</a>
+      <a href="https://musubi-service.github.io/MUSUBI/about.html">MUSUBIについて</a>
+      <a href="https://musubi-service.github.io/MUSUBI-News/" class="active">お知らせ</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="page-hero">
+    <div class="wrap">
+      <p class="en">Train</p>
+      <h1>お知らせ</h1>
+      <p>MUSUBIからのお知らせと更新履歴です。</p>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <div class="app-card"><h2>乗車記録</h2>
+        <p>乗った電車を記録できます。路線・区間・車両を入れて追加してね（この端末に保存）。</p>
+        <input class="app-input" id="line" placeholder="路線（例：山手線）">
+        <input class="app-input" id="sec" placeholder="区間（例：東京→品川）">
+        <input class="app-input" id="car" placeholder="車両（例：E235系）">
+        <button class="app-btn" id="addRide">記録する</button>
+        <div class="app-out" id="rideCount"></div>
+        <ul class="pin-list" id="rides"></ul></div>
+      <div class="app-card"><h2>鉄道ニュース</h2>
+        <ul class="news-list" id="railNews"><li>読み込み中…</li></ul>
+        <button class="app-btn sub" id="reloadNews">再読み込み</button></div>
+      <div class="app-card"><h2>鉄道リンク集</h2>
+        <p>MUSUBIの鉄道関連はここに集まります。</p>
+        <div class="chip-row">
+          <a class="app-btn" href="https://musubi-service.github.io/MUSUCord/">MUSUCord（雑談SNS）</a>
+          <a class="app-btn sub" href="https://musubi-service.github.io/MUSUBI-Photo/">MUSUBI Photo</a>
+          <a class="app-btn sub" href="https://musubi-service.github.io/MUSUBI-News/">MUSUBI News</a>
+          <a class="app-btn sub" href="https://www.youtube.com/@YukkuriTrain-CH" target="_blank" rel="noopener">ゆくトレ YouTube</a>
+        </div></div>
+      <div class="app-card"><h2>好きな車両メモ</h2>
+        <textarea class="app-input" id="memo" rows="4" placeholder="好きな車両や路線のメモ"></textarea>
+        <button class="app-btn" id="memoSave">保存する</button>
+        <div class="app-out" id="memoOut"></div></div>
+      <script>
+      const $=id=>document.getElementById(id);
+      let rides=JSON.parse(localStorage.getItem('musubi-rides')||'[]');
+      function renderRides(){$('rideCount').textContent=rides.length?('乗車 '+rides.length+'回'):'';
+        $('rides').innerHTML='';
+        rides.forEach((r,i)=>{const li=document.createElement('li');
+          li.textContent='🚃 '+r.line+' '+r.sec+(r.car?'（'+r.car+'）':'')+' ';
+          const b=document.createElement('button');b.className='app-btn sub';b.textContent='消す';
+          b.onclick=()=>{rides.splice(i,1);localStorage.setItem('musubi-rides',JSON.stringify(rides));renderRides();};
+          li.appendChild(b);$('rides').appendChild(li);});}
+      $('addRide').onclick=()=>{const line=$('line').value.trim();if(!line)return;
+        rides.unshift({line,sec:$('sec').value.trim(),car:$('car').value.trim()});
+        localStorage.setItem('musubi-rides',JSON.stringify(rides));
+        $('line').value=$('sec').value=$('car').value='';renderRides();};
+      renderRides();
+      async function loadNews(){const ul=$('railNews');
+        try{const rss='https://news.google.com/rss/search?q='+encodeURIComponent('鉄道')+'&hl=ja&gl=JP&ceid=JP:ja';
+          const res=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss));
+          const data=await res.json();if(!data.items||!data.items.length)throw new Error('empty');
+          ul.innerHTML='';
+          data.items.slice(0,8).forEach(it=>{const li=document.createElement('li');
+            const a=document.createElement('a');a.href=it.link;a.target='_blank';a.rel='noopener';
+            a.textContent=it.title;a.style.fontWeight='700';li.appendChild(a);ul.appendChild(li);});}
+        catch(e){ul.innerHTML='<li>今はニュースを取得できませんでした。</li>';}}
+      $('reloadNews').onclick=loadNews;loadNews();
+      $('memo').value=localStorage.getItem('musubi-train-memo')||'';
+      $('memoSave').onclick=()=>{localStorage.setItem('musubi-train-memo',$('memo').value);
+        $('memoOut').textContent='保存したよ！';};
+      </script>
+      <p style="margin-top:20px"><a href="https://musubi-service.github.io/MUSUBI/#services" style="font-weight:700;color:#2e6b52">← トップにもどる</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-in">
+    <a class="logo" href="https://musubi-service.github.io/MUSUBI/" aria-label="MUSUBI トップ">
+      <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M50 8 L63 28 L37 28 Z" fill="#ff8a3d"/>
+        <path d="M16 86 L16 34 L50 62 L84 34 L84 86" fill="none" stroke="#17352b" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      MUSUBI
+    </a>
+    <p class="copy">© 2026 MUSUBI — 人・街・サービスを結ぶ</p>
+  </div>
+</footer>
+
+<nav class="tabbar launcher-bar" aria-label="メニュー">
+  <a href="https://musubi-service.github.io/MUSUBI/" aria-label="トップ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/></svg><span>トップ</span></a>
+  <button class="launch-btn" id="launchBtn" aria-label="サービス一覧を開く" aria-expanded="false">
+    <span class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>サービス</span>
+  </button>
+  <a href="https://musubi-service.github.io/MUSUBI/about.html" aria-label="について"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1" fill="currentColor" stroke="none"/></svg><span>について</span></a>
+</nav>
+<div class="launch-panel" id="launchPanel" hidden>
+  <p class="launch-title">MUSUBI サービス</p>
+  <div class="launch-grid">
+    <a class="launch-tile" href="https://musubi-service.github.io/MUSUBI-City/"><span class="launch-mark" style="background:#57a773">C</span><span>City</span></a>
+    <a class="launch-tile" href="https://musubi-service.github.io/MUSUCord/"><span class="launch-mark" style="background:#2e6b52">M</span><span>MUSUCord</span></a>
+    <a class="launch-tile" href="https://musubi-service.github.io/MUSUBI-Train/"><span class="launch-mark" style="background:#e67e22">T</span><span>Train</span></a>
+    <a class="launch-tile" href="https://musubi-service.github.io/MUSUBI-News/"><span class="launch-mark" style="background:#111111">N</span><span>News</span></a>
+    <a class="launch-tile" href="https://musubi-service.github.io/MUSUBI-Photo/"><span class="launch-mark" style="background:#c9a227">P</span><span>Photo</span></a>
+    <a class="launch-tile" href="https://musubi-service.github.io/MUSUBI-Lab/"><span class="launch-mark" style="background:#7c4dff">L</span><span>Lab</span></a>
+    <a class="launch-tile" href="https://musubi-service.github.io/MUSUBI/about.html"><span class="launch-mark" style="background:#57a773">i</span><span>について</span></a>
+    <a class="launch-tile" href="https://musubi-service.github.io/MUSUBI/"><span class="launch-mark" style="background:#17352b">⌂</span><span>トップ</span></a>
+  </div>
+</div>
+<script>
+(function(){var b=document.getElementById('launchBtn'),p=document.getElementById('launchPanel');
+b.onclick=function(e){e.stopPropagation();var open=p.hidden;p.hidden=!open;b.setAttribute('aria-expanded',open);};
+document.addEventListener('click',function(e){if(!p.hidden&&!p.contains(e.target)){p.hidden=true;b.setAttribute('aria-expanded','false');}});})();
+</script>
+
+</body>
+</html>
